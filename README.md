@@ -51,7 +51,7 @@ This repository models a Perth-parameterised LV residential feeder to quantify:
 
 ## 4. Assumptions & Limitations
 
-* **Nominal voltage & statutory limits:** Under Western Power's *Technical Rules* (Revision 3, 1 Dec 2016, Clause 2.2.2(a)) and the *Electricity Act 1945 (WA)* s. 25(1)(d), WA's standard metropolitan LV supply is $240/415\text{ V} \pm 6\%$ ($225.6\text{–}254.4\text{ V}$) during normal operation ($\pm 8\%$ under contingency), with ongoing EPWA/ERA Technical Rules reviews proposing alignment to $230/400\text{ V}$ (**AS IEC 60038**). This study adopts the Australian steady-state standard **AS 61000.3.100** ($230/400\text{ V} +10\%/-6\%$, i.e., **$216.2\text{–}253.0\text{ V}$**) as the primary limit because $253.0\text{ V}$ is slightly more conservative than WA's $254.4\text{ V}$ ceiling and aligns directly with **AS/NZS 4777.2:2020** inverter voltage-response setpoints.
+* **Nominal voltage & statutory limits:** Under Western Power's *Technical Rules* (Revision 3, 1 Dec 2016, Clauses 2.2.2(a) and 3.6.2(c)) and the *Electricity Act 1945 (WA)* s. 25(1)(d), WA's standard metropolitan LV supply is $240/415\text{ V} \pm 6\%$ ($225.6\text{–}254.4\text{ V}$) during normal operation ($\pm 8\%$ during maintenance conditions), with ongoing EPWA/ERA Technical Rules reviews proposing alignment to $230/400\text{ V}$ (**AS IEC 60038**). This study adopts the Australian steady-state standard **AS 61000.3.100** ($230/400\text{ V} +10\%/-6\%$, i.e., **$216.2\text{–}253.0\text{ V}$**) as the primary limit because $253.0\text{ V}$ is slightly more conservative than WA's $254.4\text{ V}$ ceiling and aligns directly with **AS/NZS 4777.2:2020** inverter voltage-response setpoints.
 * **Load vs. solar data sources:** The Ausgrid Solar Home dataset supplies **Sydney residential load shapes only** (used as a proxy for Australian household demand); **PVGIS** supplies **Perth** solar irradiance and PV output profiles.
 * **Balanced baseline:** Baseline load flow and Monte-Carlo runs assume balanced three-phase loading. Single-phase customer clustering can produce higher local voltage rise than a balanced model predicts.
 * **Snapshot Monte-Carlo:** Hosting-capacity curves evaluate a worst-case coincident minimum-load / peak-irradiance snapshot rather than full-year time series; time-of-day battery state-of-charge effects are evaluated separately in the representative-day simulations.
@@ -96,6 +96,7 @@ perth-lv-hosting-capacity/
 ├── src/                    # Simulation modules (network, Monte-Carlo, mitigations)
 │   └── __init__.py
 ├── figures/                # Exported plots for the report
+│   └── diagrams/           # Hand-drawn and schematic diagrams (e.g. SLDs)
 └── report/                 # Technical study report and appendices
 ```
 
@@ -136,7 +137,7 @@ jupyter notebook notebooks/01_three_bus_validation.ipynb
 ## 9. References
 1. **AS 61000.3.100** — *Electromagnetic compatibility (EMC): Steady state voltage limits in public electricity systems* ($230/400\text{ V} +10\%/-6\%$).
 2. **AS/NZS 4777.2:2020** — *Grid connection of energy systems via inverters, Part 2: Inverter requirements*.
-3. **Western Power** — *Technical Rules*, Revision 3 (1 December 2016), Clause 2.2.2(a) (*Steady State Power Frequency Voltage*: LV nominal $240/415\text{ V} \pm 6\%$ normal, $\pm 8\%$ contingency); see also *Electricity Act 1945 (WA)* s. 25(1)(d) and EPWA *PSSR Standards Review — Stage 3 Consultation Paper (Proposal 20)*, Sep 2025.
+3. **Western Power** — *Technical Rules*, Revision 3 (1 December 2016), Clause 2.2.2(a) (*Steady State Power Frequency Voltage*: below 6 kV, $\pm 6\%$ normal, $\pm 8\%$ maintenance, $\pm 10\%$ emergency) and Clause 3.6.2(c) (connection voltages: 6.6/11/22/33 kV HV; 240 V or 415 V LV). Available: https://www.westernpower.com.au/resources-education/manuals-guidelines-and-standards/technical-rules/; see also *Electricity Act 1945 (WA)* s. 25(1)(d) and EPWA *PSSR Standards Review — Stage 3 Consultation Paper (Proposal 20)*, Sep 2025.
 4. **IEC 60909-0** — *Short-circuit currents in three-phase AC systems*.
 5. IEEE PES Distribution System Analysis Subcommittee — European Low Voltage Test Feeder (bundled via pandapower.networks).
 6. PVGIS (Joint Research Centre, European Commission) — Solar radiation and PV performance API for Perth, WA.

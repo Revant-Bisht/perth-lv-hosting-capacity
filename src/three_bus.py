@@ -1,10 +1,9 @@
-"""
-3-bus LV benchmark feeder (Appendix A) - pandapower model + hand-calc BFS reference.
+"""3-bus LV benchmark feeder (Appendix A): pandapower model and hand-calc BFS reference.
 
-Three core functions:
-- build_net: constructs the pandapower network for a given case
-- solve_bfs: performs hand-calculated backward/forward sweep (as in Appendix A.3)
-- compare: compares appendix values, hand BFS, and pandapower results.
+Provides three core functions:
+    - build_net: Construct the pandapower network for a given operating case.
+    - solve_bfs: Perform hand-calculated backward/forward sweep (as in Appendix A.3).
+    - compare: Compare Appendix A.7, exact hand BFS, and pandapower results.
 """
 
 # Requires the packages in requirements.txt (activate .venv first)
@@ -13,16 +12,20 @@ import numpy as np
 import pandas as pd
 import pandapower as pp
 
-# --- Parameters (as written in ``appendix_hand_calc.md``) ---
-S_BASE_MVA = 0.4            # 400 kVA
-V_LV_BASE_KV = 0.4          # 400 V line-to-line
-V_PH_BASE = V_LV_BASE_KV * 1000 / np.sqrt(3)   # ~ 230.94 V phase
-R_OHM_PER_KM, X_OHM_PER_KM = 0.32, 0.07
-SEG_KM = {"seg1": 0.15, "seg2": 0.20}
-I_MAX_KA = 0.230            # assumed cable rating
-V_MAX, V_MIN = 253.0, 216.2 # AS 61000.3.100 limits (V, phase)
+# ---------------------------------------------------------------------------
+# Feeder & statutory parameters (as written in report/appendix_hand_calc.md)
+# ---------------------------------------------------------------------------
+S_BASE_MVA = 0.4                                 # 400 kVA base
+V_LV_BASE_KV = 0.4                               # 400 V line-to-line base
+V_PH_BASE = V_LV_BASE_KV * 1000 / np.sqrt(3)     # ~ 230.94 V phase base
+I_BASE_A = S_BASE_MVA * 1000 / (np.sqrt(3) * V_LV_BASE_KV)   # 577.35 A base
 
-# --- Per-bus complex power, LOAD convention (+P consumed, +Q absorbed), in kW / kVAr ---
+R_OHM_PER_KM, X_OHM_PER_KM = 0.32, 0.07          # Cable resistance and reactance (ohm/km)
+SEG_KM = {"seg1": 0.15, "seg2": 0.20}            # Segment lengths (km)
+I_MAX_KA = 0.230                                 # Assumed cable rating (kA)
+V_MAX, V_MIN = 253.0, 216.2                      # AS 61000.3.100 upper/lower limits (V, phase)
+
+# Per-bus complex power, LOAD convention (+P consumed, +Q absorbed), in kW / kVAr
 
 # Store as dictionary keyed by case letter
 CASES = {
@@ -31,24 +34,22 @@ CASES = {
     "C": {"label": "C: PV + Volt-VAr", "p_kw": -70.0, "q_kvar": 30.0},
 }
 
-
-# --- Appendix table A.7 (rounded, as published) - |V| in volts, Seg 1 current in amps ---
+# Appendix Table A.7 (rounded, as published) - |V| in volts, Seg 1 current in amps
 # Use for comparison with hand-calculated BFS and pandapower results
 APPENDIX_A7 = {
     "A": {"V1": 238.1, "V2": 229.1, "V3": 223.1, "I_seg1": 182},
     "B": {"V1": 240.3, "V2": 249.2, "V3": 255.1, "I_seg1": 185},
     "C": {"V1": 238.9, "V2": 246.9, "V3": 252.3, "I_seg1": 203},
 }
-I_BASE_A = S_BASE_MVA * 1000 / (np.sqrt(3) * V_LV_BASE_KV)   # 577.35 A (base)
 
-
-# === Functions ================================================================
-
-# --- 1) Network construction and load/PV assignment ---
+# ---------------------------------------------------------------------------
+# 1. Network construction and load/PV assignment
+# ---------------------------------------------------------------------------
 
 def build_net(case):
     """
-    Build the 3-bus LV benchmark pandapower network for one operating case (A, B, or C).
+    Build the 3-bus LV benchmark pandapower network for one operating case
+        (A, B, or C)
 
     Args:
         case: "A", "B", or "C" (key in CASES).
@@ -61,8 +62,9 @@ def build_net(case):
 
     # Initialize empty pandapower network
     net = pp.create_empty_network(
-        name=f"3-bus LV benchmark, case {case}", sn_mva=S_BASE_MVA
-        )
+        name=f"3-bus LV benchmark, case {case}",
+        sn_mva=S_BASE_MVA
+    )
 
     # Initialize buses (HV and LV) - 22 kV HV slack + 3 LV street buses on a 400 V base
     # vn_kv specifies nominal voltage base in kV
@@ -78,27 +80,67 @@ def build_net(case):
 
     # Create distribution transformer T1 (from HV to LV bus)
     # Rating of 22/0.415 kV gives 1.0375 pu off-nominal tap on 0.4 kV base
-    
     # Nameplate rating written out on purpose (not S_BASE_MVA): the transformer's
     # kVA is a physical property, independent of the per-unit base chosen above.
+
     pp.create_transformer_from_parameters(
-        net, hv_bus=bus_hv, lv_bus=bus_1, sn_mva=0.4, vn_hv_kv=22.0,
-        vn_lv_kv=0.415, vk_percent=4.0, vkr_percent=1.0, pfe_kw=0.0, i0_percent=0.0,
+        net,
+        # Bus connections and rated power
+        hv_bus=bus_hv,
+        lv_bus=bus_1,
+        sn_mva=0.4,
+
+        # Rated voltages
+        vn_hv_kv=22.0,
+        vn_lv_kv=0.415,
+
+        # Impedance parameters
+        vk_percent=4.0,
+        vkr_percent=1.0,
+
+        # No-load parameters
+        pfe_kw=0.0,
+        i0_percent=0.0,
+
+        # Phase displacement and identification
         shift_degree=0.0,   # real Dyn11 = 330 deg (LV leads HV by 30 deg); 0 matches hand calc
-        name="T1")
+        name="T1",
+    )
 
     # Create underground 95 mm^2 Al XLPE LV line cable segments (segment 1 and segment 2)
     pp.create_line_from_parameters(
-        net, from_bus=bus_1, to_bus=bus_2, length_km=SEG_KM["seg1"],
-        r_ohm_per_km=R_OHM_PER_KM, x_ohm_per_km=X_OHM_PER_KM,
-        c_nf_per_km=0.0, max_i_ka=I_MAX_KA, name="seg1"
-        )
+        net,
+        # Bus connections and length
+        from_bus=bus_1,
+        to_bus=bus_2,
+        length_km=SEG_KM["seg1"],
+
+        # Electrical parameters
+        r_ohm_per_km=R_OHM_PER_KM,
+        x_ohm_per_km=X_OHM_PER_KM,
+        c_nf_per_km=0.0,
+
+        # Thermal rating and identification
+        max_i_ka=I_MAX_KA,
+        name="seg1",
+    )
 
     pp.create_line_from_parameters(
-        net, from_bus=bus_2, to_bus=bus_3, length_km=SEG_KM["seg2"],
-        r_ohm_per_km=R_OHM_PER_KM, x_ohm_per_km=X_OHM_PER_KM,
-        c_nf_per_km=0.0, max_i_ka=I_MAX_KA, name="seg2"
-        )
+        net,
+        # Bus connections and length
+        from_bus=bus_2,
+        to_bus=bus_3,
+        length_km=SEG_KM["seg2"],
+
+        # Electrical parameters
+        r_ohm_per_km=R_OHM_PER_KM,
+        x_ohm_per_km=X_OHM_PER_KM,
+        c_nf_per_km=0.0,
+
+        # Thermal rating and identification
+        max_i_ka=I_MAX_KA,
+        name="seg2",
+    )
 
     # Create residential load (Case A) or rooftop PV export (Cases B & C)
     p_mw = case_params["p_kw"] / 1000       # conversion to MW and Mvar
@@ -106,20 +148,22 @@ def build_net(case):
 
     for bus in (bus_2, bus_3):
         bus_name = net.bus.name[bus]        # get name for current bus for labeling
-        if p_mw >= 0:  # consumption -> load (load convention: +P consumed, +Q absorbed)
+        if p_mw >= 0:       # consumption -> load (load convention: +P consumed, +Q absorbed)
             pp.create_load(net, bus=bus, p_mw=p_mw, q_mvar=q_mvar, name=f"load {bus_name}")
         else:          # PV export -> sgen (generation convention: flip both signs)
             pp.create_sgen(net, bus=bus, p_mw=-p_mw, q_mvar=-q_mvar + 0.0, name=f"PV {bus_name}")
 
-    return net      # network object created (buses, lines, loads, transformers)
+    return net         # network object created (buses, lines, loads, transformers)
 
 
-# --- 2) BFS solver (to verify hand calc) ---
+# ---------------------------------------------------------------------------
+# 2. BFS solver (to verify hand calc)
+# ---------------------------------------------------------------------------
 
 def solve_bfs(case, tol=1e-4, max_iter=50):
     """
     Solve the 3-bus radial feeder using BFS as detailed in Appendix A.3.
-    Solver results will be verified against pandapower's internal Newton-Raphson solution.
+    Solver results are verified against pandapower's internal Newton-Raphson (NR) solution.
 
     Args:
         case: "A", "B", or "C" (key in CASES).
@@ -147,7 +191,8 @@ def solve_bfs(case, tol=1e-4, max_iter=50):
 
     for iteration in range(1, max_iter + 1):
         # Backward sweep: compute load currents and sum toward source
-        i2, i3 = np.conj(s_pu / v[1]), np.conj(s_pu / v[2])
+        i2 = np.conj(s_pu / v[1])
+        i3 = np.conj(s_pu / v[2])
         i_seg1 = i2 + i3
 
         # Forward sweep: update bus voltages outward from source
@@ -167,10 +212,12 @@ def solve_bfs(case, tol=1e-4, max_iter=50):
     return v, i_seg1, iteration
 
 
-# --- 3) Comparison function for one case ---
+# ---------------------------------------------------------------------------
+# 3. Comparison function for one case
+# ---------------------------------------------------------------------------
 def compare(case):
     """
-    Compare Appendix A.7, exact hand BFS, and pandapower Newton-Raphson for one case.
+    Compare Appendix A.7, exact hand BFS, and pandapower NR for one case.
 
     Args:
         case: "A", "B", or "C" (key in CASES).
@@ -181,14 +228,14 @@ def compare(case):
     """
 
     # 1. Run pandapower (Newton-Raphson) and exact hand BFS
-    net = build_net(case)       # Build network for the given case
+    net = build_net(case)           # Build network for the given case
     pp.runpp(net, algorithm="nr", calculate_voltage_angles=True, tolerance_mva=1e-9)
     v_bfs, i_bfs, _ = solve_bfs(case, tol=1e-10)
 
     # Extract LV buses only (index 0 is the 22 kV HV bus)
     lv_buses = net.res_bus.loc[1:3]
     appendix_ref = APPENDIX_A7[case]
-    rows = []        # initialize list to store comparison rows
+    rows = []                       # initialize list to store comparison rows
 
     # 2. Bus voltage magnitudes (V, phase-to-neutral)
     for k in range(3):          # Loop over the three LV buses
@@ -245,7 +292,9 @@ def compare(case):
     return pd.DataFrame(rows)
 
 
-# ==== Self-test: run with python src/three_bus.py ====
+# ---------------------------------------------------------------------------
+# Self-test: run with python src/three_bus.py
+# ---------------------------------------------------------------------------
 
 if __name__ == "__main__":
     # Quick self-test: run all cases and verify < 1% error vs Appendix A.7

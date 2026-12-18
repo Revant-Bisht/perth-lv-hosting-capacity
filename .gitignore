@@ -221,3 +221,6 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Ausgrid raw data: withdrawn by publisher; download per data/README.md, do not redistribute!!
+data/raw/ausgrid/

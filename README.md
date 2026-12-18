@@ -42,7 +42,7 @@ This repository models a Perth-parameterised LV residential feeder to quantify:
 * **Technical report:** 12–20 page study report (`report/`) documenting assumptions, methodology, results, and limitations.
 
 ### Out of Scope / Stretch Goals
-* Full three-phase unbalanced load flow and voltage unbalance factor (VUF) assessment.
+* Full three-phase unbalanced load flow and voltage unbalance factor (VUF) assessment (static snapshot check completed in `02_ieee_feeder_perth.ipynb`).
 * Full-year / seasonal Monte-Carlo time-series simulation.
 * Linear-programming optimal battery dispatch.
 * DIgSILENT PowerFactory replication of the 3-bus benchmark.

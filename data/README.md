@@ -38,7 +38,7 @@ Both time-series CSVs share the exact same **17,424 half-hour timestamps** (363 
 
 * `representative_days.csv` — Two contrasting dates selected for the time-series power-flow runs:
   * **Worst overvoltage day (`2012-10-27`, Saturday):** Spring (Sep-Nov) weekend with near-clear skies (>= 90% of the sunniest spring weekend's PV output) and the lowest 10:00-15:00 mean load (`0.507 kW/house`, PV `5.94 kWh/kWp`).
-  * **Summer evening peak (`2013-01-08`, Tuesday):** Summer (Dec-Feb) weekday with the highest 17:00-21:00 mean load (`2.39 kW/house`; PV is small and fades out by 19:00 AWST, averaging 0.05 kW/kWp over the window).
+  * **Summer evening peak (`2013-01-08`, Tuesday):** Summer (Dec-Feb) weekday with the highest 17:00-21:00 mean load (`2.39 kW/house`; PV is small and fades out by ~19:20 AWST, averaging 0.05 kW/kWp over the window).
 
 ---
 

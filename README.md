@@ -75,7 +75,7 @@ This repository models a Perth-parameterised LV residential feeder to quantify:
 
 *Results will be populated upon completion of `v1.0`.*
 
-**Interim finding (worst-day time series, `04_timeseries_worst_day.ipynb`, one fixed PV layout, balanced model):** feeder-end voltage peaks at 11:30 and first exceeds 253 V between 60% PV (249.8 V) and 90% PV (255.4 V, 33 of 55 houses above the limit for 4 hours). Transformer loading peaks at only 54.3% at 90% PV, so voltage becomes a binding constraint well before the transformer reaches its rating (cable currents are checked against real ampacities in the next notebook)."
+**Interim finding (worst-day time series, `04_timeseries_worst_day.ipynb`, one fixed PV layout, balanced model):** feeder-end voltage peaks at 11:30 and first exceeds 253 V between 60% PV (249.8 V) and 90% PV (255.4 V, 33 of 55 houses above the limit for 4 hours). Transformer loading peaks at only 54.3% at 90% PV, so voltage becomes a binding constraint well before the transformer reaches its rating (cable currents are checked against real ampacities in the next notebook).
 
 | Scenario | Hosting Capacity (% Customers) | Hosting Capacity (kW / Customer) | First Binding Constraint | Max Feeder Voltage (V) |
 |---|---|---|---|---|

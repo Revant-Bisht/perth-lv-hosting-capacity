@@ -32,12 +32,12 @@ Both time-series CSVs share the exact same **17,424 half-hour timestamps** (363 
 
 * `load_55_houses_30min.csv` — 30-minute average demand in kW (`2 × kWh`) for 55 sampled customers (`house_00` to `house_54`), calculated as `GC + CL` (general consumption + off-peak controlled load). Derived from Ausgrid data (CC BY 3.0 AU).
 
-* `pv_per_kwp_30min.csv` — 30-minute normalised Perth rooftop PV output in kW per kWp installed. Hourly PVGIS averages are shifted from mid-hour to interval start, converted from UTC to AWST (`UTC+8`), and forward-filled across both half-hours of each hour (preserving exact daily energy without inventing sub-hourly cloud swings / weather changes).
+* `pv_per_kwp_30min.csv` — 30-minute normalised Perth rooftop PV output in kW per kWp installed. Independent of array size: the study multiplies it by 6.6 kWp and caps the result at the 5 kW inverter rating. Hourly PVGIS averages are shifted from mid-hour to interval start, converted from UTC to AWST (`UTC+8`), and forward-filled across both half-hours of each hour (preserving exact daily energy without inventing sub-hourly cloud swings / weather changes).
 
 * `house_customer_map.csv` — Lookup table mapping feeder house indices (`0`-`54`, i.e. columns `house_00` to `house_54`) to the original Ausgrid customer IDs.
 
 * `representative_days.csv` — Two contrasting dates selected for the time-series power-flow runs:
-  * **Worst overvoltage day (`2012-10-27`, Saturday):** Spring (Sep-Nov) weekend with near-clear skies (>= 90% of the sunniest spring weekend's PV output) and the lowest 10:00-15:00 mean load (`0.507 kW/house`, PV `5.94 kWh/kWp`).
+  * **Worst overvoltage day (`2012-10-27`, Saturday):** Spring (Sep-Nov) weekend with near-clear skies (>= 90% of the sunniest spring weekend's PV output) and the lowest 10:00-15:00 mean load (`0.507 kW/house`, PV `5.94 kWh/kWp`). With a 6.6 kWp array on a 5 kW inverter its peak net export is `4.61 kW/house` at 11:30, the 3rd-highest of the 363 days (highest: `4.64 kW/house` on 25 Oct).
   * **Summer evening peak (`2013-01-08`, Tuesday):** Summer (Dec-Feb) weekday with the highest 17:00-21:00 mean load (`2.39 kW/house`; PV is small, averaging 0.05 kW/kWp over the window, and is zero from 19:00 in the hourly data; sunset is ~19:20 AWST).
 
 ---

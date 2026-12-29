@@ -6,7 +6,7 @@ Power-flow, Monte-Carlo hosting-capacity, and short-circuit study of a 55-custom
 
 **Portfolio Links:** [revant-bisht.github.io](https://revant-bisht.github.io/) · [Technical Blog](https://revantblogs.vercel.app/)
 
-**Status:** Work in progress (target `v1.0`: Dec 2026, subject to change)
+**Status:** Work in progress (target `v1.0`: early 2027, subject to change)
 
 ---
 
@@ -24,10 +24,11 @@ This repository models a Perth-parameterised LV residential feeder to quantify:
 ---
 
 ## 2. Hosting-Capacity Definition
-**Hosting capacity** is defined in this study as the maximum rooftop PV penetration (% of customers with a rooftop PV system of **6.6 kWp DC on a 5 kW inverter**, output clipped at 5 kW AC, unity power factor; reported alongside aggregate kW per customer) at which **fewer than 5% of stochastic Monte-Carlo allocations** violate any of the following steady-state constraints under a worst-case midday snapshot:
+**Hosting capacity** is defined in this study as the maximum rooftop PV penetration (% of customers with a rooftop PV system of **6.6 kWp DC on a 5 kW inverter**, output clipped at 5 kW AC, unity power factor; reported alongside aggregate inverter capacity per customer, i.e. kW AC averaged over all 55 customers) at which **fewer than 5% of stochastic Monte-Carlo allocations** violate any of the following steady-state constraints under a worst-case midday snapshot:
 
-* **Upper voltage limit:** $V \le 1.10\text{ p.u.}$ ($253.0\text{ V}$ phase-to-neutral on a $230\text{ V}$ base)
-* **Lower voltage limit:** $V \ge 0.94\text{ p.u.}$ ($216.2\text{ V}$)
+* **Upper voltage limit:** $V \le 253.0\text{ V}$ phase-to-neutral ($1.10\text{ p.u.}$ on the standard's $230\text{ V}$ base)
+* **Lower voltage limit:** $V \ge 216.2\text{ V}$ ($0.94\text{ p.u.}$ on the same base)
+  * The simulation uses a $400\text{ V}$ line-to-line base ($230.9\text{ V}$ per phase), on which these limits are $1.0955$ and $0.9362\text{ p.u.}$, so all checks are made in volts.
 * **Thermal limits:** Cable and distribution transformer loading $\le 100\%$ of rated ampacity / kVA
 
 ---
@@ -54,13 +55,14 @@ This repository models a Perth-parameterised LV residential feeder to quantify:
 
 ## 4. Assumptions & Limitations
 
-* **Voltage limits used:** This study uses **AS 61000.3.100** ($230/400\text{ V} +10\%/-6\%$, i.e. **$216.2\text{–}253.0\text{ V}$**). WA itself still runs on $240/415\text{ V} \pm 6\%$ ($225.6\text{–}254.4\text{ V}$; Western Power *Technical Rules*, Revision 3, Clauses 2.2.2(a) and 3.6.2(c)), although reviews by EPWA and the ERA propose moving to $230/400\text{ V}$ (**AS IEC 60038**). The national limit was chosen because rooftop solar pushes voltage up, and its $253.0\text{ V}$ ceiling is slightly stricter than WA's $254.4\text{ V}$. For low voltage the opposite is true, as WA's $225.6\text{ V}$ floor is stricter: the lowest voltage modelled so far ($226.8\text{ V}$, summer evening) clears it by only $1.2\text{ V}$.
+* **Voltage limits used:** This study uses **AS 61000.3.100** ($230/400\text{ V} +10\%/-6\%$, i.e. **$216.2\text{–}253.0\text{ V}$**). WA itself still runs on $240/415\text{ V} \pm 6\%$ ($225.6\text{–}254.4\text{ V}$; Western Power *Technical Rules*, Revision 3, Clauses 2.2.2(a) and 3.6.2(c)), although reviews by EPWA and the ERA propose moving to $230/400\text{ V}$ (**AS IEC 60038**, $\pm 10\%$, i.e. $207\text{–}253\text{ V}$: the same ceiling as used here, but a lower floor). The national limit was chosen because rooftop solar pushes voltage up, and its $253.0\text{ V}$ ceiling is slightly stricter than WA's $254.4\text{ V}$. For low voltage the opposite is true, as WA's $225.6\text{ V}$ floor is stricter: the lowest voltage modelled so far ($226.8\text{ V}$, summer evening) clears it by only $1.2\text{ V}$.
 * **How the limits are checked:** AS 61000.3.100 allows brief excursions: its limits apply to 99% of the 10-minute average voltages measured over a week. This study is stricter and flags any half-hour outside the limits, because it models single worst-case days rather than full weeks.
 * **Load vs. solar data sources:** The Ausgrid Solar Home dataset supplies **Sydney residential load shapes only** (placed on Perth local time as a proxy for Perth household demand); **PVGIS** supplies **Perth** solar irradiance and PV output profiles. See [`data/README.md`](data/README.md) for sources, licences, and processing details.
 * **Balanced baseline:** Baseline load flow and Monte-Carlo runs assume balanced three-phase loading. Single-phase customer clustering can produce higher local voltage rise than a balanced model predicts: the `runpp_3ph` check in `02_ieee_feeder_perth.ipynb` puts the worst phase ~4.9 V above the balanced result at 100% PV, so balanced results are optimistic.
 * **Cable temperature:** The IEEE cable resistances are used as published, and match conductors at about 20 °C. Cables carrying heavy current run hotter, which raises their resistance, so real voltage rise would be slightly higher than modelled (about 1.4 V higher at 90% PV in a one-off check at 45 °C).
 * **Inverter response:** Baseline inverters export at unity power factor and do not react to voltage, so that the benefit of each mitigation can be measured against a clear starting point. In practice Western Power requires new inverters to use the AS/NZS 4777.2 **Australia B** settings (absorbing reactive power above 235 V and cutting output above 250 V); these are studied as a mitigation case.
-* **PV system size & export:** Each PV house has a 6.6 kWp DC array on a 5 kW AC inverter (output clipped at 5 kW, unity power factor in the baseline). This is the standard WA residential system: the SAA Technical Requirements (clause 4.1) require the inverter's AC rating to be at least 75% of the array's peak power (so at most 6.67 kWp on 5 kW), and WA's Distributed Energy Buyback Scheme treats a 6.6 kWp / 5 kVA system as 5 kW. A 5 kW inverter keeps each house within Western Power's 5 kW maximum net export limit; the study assumes every PV house may export up to that limit (i.e. not held to the 1.5 kW static limit). The 6.6 kWp / 5 kW system represents the installed fleet: new small-scale systems now average 10.5 kW (Clean Energy Regulator, Q2 2026, nationwide). An unoversized 5 kWp array is reported as a sensitivity case.
+* **PV system size & export:** Each PV house has a 6.6 kWp DC array on a 5 kW AC inverter (output clipped at 5 kW, unity power factor in the baseline). This is the standard WA residential system: the SAA Technical Requirements (clause 4.1) require the inverter's AC rating to be at least 75% of the array's peak power (so at most 6.67 kWp on 5 kW), and WA's Distributed Energy Buyback Scheme treats a 6.6 kWp / 5 kVA system as 5 kW. A 5 kW inverter keeps each house within Western Power's 5 kW maximum net export limit; the study assumes every PV house may export up to that limit (i.e. not held to the 1.5 kW static limit). The 6.6 kWp / 5 kW system represents the installed fleet: new small-scale systems now average 10.5 kW (Clean Energy Regulator, Q2 2026, nationwide). PV output is taken from PVGIS per 1 kWp (AC, after 14% system losses), multiplied by 6.6 and capped at 5 kW, so changing the array size does not require new PVGIS data. An unoversized 5 kWp array is reported as a sensitivity case only: it lowers the peak voltage at 90% PV from 255.4 V to 251.6 V.
+* **Representative worst day:** Sat 27 Oct 2012 is the clear-sky spring weekend day with the lowest midday load. It has the 3rd-highest peak net export of the 363 days in the dataset, within 0.03 kW per house of the highest, so it represents a worst case but is not the single most extreme day.
 * **Snapshot Monte-Carlo:** Hosting-capacity curves evaluate a worst-case coincident minimum-load / peak-irradiance snapshot rather than full-year time series; time-of-day battery state-of-charge effects are evaluated separately in the representative-day simulations.
 
 ---
@@ -80,7 +82,7 @@ This repository models a Perth-parameterised LV residential feeder to quantify:
 
 **Interim finding (worst-day time series, `04_timeseries_worst_day.ipynb`, one fixed PV layout, balanced model):** feeder-end voltage peaks at 11:30 and first exceeds 253 V between 60% PV (249.8 V) and 90% PV (255.4 V, 33 of 55 houses above the limit for 4 hours). Transformer loading peaks at only 54.3% at 90% PV, so voltage becomes a binding constraint well before the transformer reaches its rating (cable currents are checked against real ampacities in the next notebook).
 
-| Scenario | Hosting Capacity (% Customers) | Hosting Capacity (kW / Customer) | First Binding Constraint | Max Feeder Voltage (V) |
+| Scenario | Hosting Capacity (% Customers) | Hosting Capacity (kW AC / Customer) | First Binding Constraint | Max Feeder Voltage (V) |
 |---|---|---|---|---|
 | Baseline (Unity PF) | TBD | TBD | TBD | TBD |
 | Fixed PF (0.95 inductive) | TBD | TBD | TBD | TBD |
